@@ -32,6 +32,7 @@
 ## 音の出どころ
 
 - `washer.wav` … Freesound の「Washing Machine Spins」（DJ Burnham、CC0、https://freesound.org/people/DJ%20Burnham/sounds/141683/ ）の一部をくり返せるように加工。
+- 難易度を選ぶ画面のBGM … 自作の曲を、その場で合成（`sound.js` の `BGM`）。
 - `scream.wav` … 計算で合成した「わー！」（素材なし）。
 - `roar.wav` … Freesound の「Lion loud.mp3」（Bidone、CC0、https://freesound.org/people/Bidone/sounds/69570/ ）、「Tiger Roar」（lauramellis、CC0、https://freesound.org/people/lauramellis/sounds/263115/ ）、「angry tiger」（schots、CC0、https://freesound.org/people/schots/sounds/439280/ ）を低くして重ねたもの。
 - `steps.wav` … The Designer's Choice UCS Collection（Nicholas A. Judy、CC0）の倒れる音と走る足音を加工して重ねたもの。Freesound の「Big Monster Stomp」（Yoyamen1212、CC0、https://freesound.org/s/812538/ ）と「Stomping Ground Super Bassy」（oscaraudiogeek、CC0、https://freesound.org/s/334228/ ）も使用。

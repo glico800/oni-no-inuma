@@ -948,6 +948,7 @@ function frame(now) {
   draw(now / 1000);
   shakeScreen();
   motorSound(spin, boost);
+  bgmSound(!$('levels').hidden);
   watchSound(dt);
 }
 requestAnimationFrame(frame);

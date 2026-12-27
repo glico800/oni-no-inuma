@@ -73,6 +73,7 @@ function watchSound(dt) {
 function buildSound(ac) {
   Sound.ac = ac;
   Sound.motor = null;
+  bgm.out = null;
   Sound.out = ac.createGain();
   Sound.out.gain.value = 0;
   // 音が重なっても割れたり、急に大きくなりすぎたりしないように抑える
@@ -219,3 +220,55 @@ const clearSound = () => playNotes('triangle', [
   [1047, 0.66, 0.9, 0.45], [523, 0.66, 0.9, 0.25], [784, 0.66, 0.9, 0.2],
 ]);
 const sunsetSound = () => playNotes('sine', [[440, 0, 0.5, 0.45], [392, 0.32, 0.5, 0.45], [330, 0.64, 0.5, 0.45], [262, 0.96, 1, 0.45]]);
+
+// ---- 難易度を選ぶ画面のBGM ----
+// 明るいお囃子ふう。「音あり」になったことが、押したらすぐ分かるようにするためのもの。
+// メロディは自作で、ほかの曲と同じく「ドレミソラ」だけ。1文字が8分音符1つ、- は休み。
+// 小文字は低いほうの音（g=ソ a=ラ）、大文字は高いほう（C=ド D=レ E=ミ G=ソ）
+const BGM = {
+  beat: 0.215, // 8分音符の長さ（秒）
+  volume: 0.5,
+  tune: 'g-aC-ag-' + 'E-DCD---' + 'E-EG-ED-' + 'CDCag---' + 'a-CD-Ca-' + 'gaCED---' + 'EGEDC-aC' + 'D-EDC---',
+  pitch: { g: 392, a: 440, C: 523.3, D: 587.3, E: 659.3, G: 784 },
+  // 小節ごとの伴奏。[低い音, 合いの手の2つの音]
+  chords: [[131, 330, 392], [196, 294, 392], [131, 330, 392], [220, 330, 440], [175, 349, 440], [196, 294, 392], [131, 330, 392], [131, 330, 392]],
+};
+const bgm = { out: null, next: 0, step: 0 };
+// 毎フレーム呼ぶ。playing: 難易度を選ぶ画面が出ているか
+function bgmSound(playing) {
+  if (!Sound.on || !Sound.ac) return;
+  const now = Sound.ac.currentTime;
+  if (!playing) { // すっと消す。次に出るときは、頭から
+    if (bgm.out) bgm.out.gain.setTargetAtTime(0, now, 0.06);
+    bgm.out = null;
+    return;
+  }
+  if (!bgm.out) {
+    bgm.out = gain(BGM.volume);
+    bgm.step = 0;
+    bgm.next = now + 0.08;
+  }
+  if (bgm.next < now) bgm.next = now + 0.05; // 画面が止まっていたら、続きから鳴らし直す
+  while (bgm.next < now + 0.25) { // 少し先の分まで予約しておくと、画面がかくついても曲は乱れない
+    bgmStep(bgm.step++, bgm.next);
+    bgm.next += BGM.beat;
+  }
+}
+function bgmStep(step, at) {
+  const i = step % BGM.tune.length, inBar = i % 8, [low, ...high] = BGM.chords[Math.floor(i / 8)];
+  const note = BGM.pitch[BGM.tune[i]];
+  if (note) { pluck('triangle', note, at, 0.5, 0.42); pluck('sine', note * 2, at, 0.16, 0.2); } // 木琴のような、ころんとした音
+  if (inBar % 4 === 0) pluck('triangle', inBar ? low * 1.5 : low, at, 0.42, 0.35);
+  if (inBar % 4 === 2) for (const h of high) pluck('triangle', h, at, 0.13, 0.16);
+  if (inBar % 2 === 0) { // 「チャッ」と小さな合いの手
+    const g = gain(0, bgm.out), n = hiss(filter('highpass', 5000, 0.7, g));
+    swell(g, at, inBar % 4 ? 0.1 : 0.05, 0.002, 0.05);
+    n.start(at); n.stop(at + 0.06);
+  }
+}
+// はじいて、すっと消える音
+function pluck(type, freq, at, volume, length) {
+  const g = gain(0, bgm.out), o = tone(type, freq, g);
+  swell(g, at, volume, 0.005, length);
+  o.start(at); o.stop(at + length + 0.02);
+}
