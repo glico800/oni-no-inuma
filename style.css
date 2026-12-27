@@ -1,0 +1,196 @@
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #f6dcae;
+  /* 連打や長押しで、拡大・文字選択・メニューが出ないようにする */
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 題名は昔話の本のように縦書き */
+h1 {
+  position: fixed;
+  top: 18px;
+  left: 14px;
+  margin: 0;
+  writing-mode: vertical-rl;
+  font: 700 22px/1 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+  letter-spacing: .12em;
+  color: #4a2c1d;
+  pointer-events: none;
+  transition: opacity .25s;
+}
+/* 左から来る鬼の顔に重ならないよう、遊んでいる間は消す */
+.playing h1 { opacity: 0; }
+
+/* 洗濯機に重ねる透明なボタン。位置と大きさは main.js が決める */
+#wash {
+  position: fixed;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: none;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#wash:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
+
+/* クリア後は洗濯機を押せなくする */
+#wash.gone { visibility: hidden; }
+
+/* 右上のタイム */
+#score {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  color: #4a2c1d;
+  font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", sans-serif;
+  font-variant-numeric: tabular-nums; /* 数字の幅をそろえて、がたつかせない */
+  pointer-events: none;
+}
+#time { font-size: 28px; font-weight: 800; line-height: 1; }
+#best { font-size: 13px; font-weight: 600; }
+/* 日没が近い */
+#score.hurry #time { color: #d5281c; }
+#level-name {
+  margin-top: 2px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: #fff6dfd9;
+  color: #4a2c1d;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+}
+/* 音のオンオフ。どの札にも隠れない、洗濯機の下のまんなかに置く */
+#sound {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(12px, env(safe-area-inset-bottom));
+  min-height: 40px;
+  padding: 0 18px 0 40px;
+  white-space: nowrap;
+  border: 0;
+  border-radius: 20px;
+  color: #4a2c1d;
+  background: #fff6df url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a2c1d' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M3 9v6h4l6 5V4L7 9z' fill='%234a2c1d' stroke-linejoin='round'/%3E%3Cpath d='M17 9.5l5 5m0-5l-5 5'/%3E%3C/svg%3E") 15px 50% / 20px no-repeat;
+  font: 700 15px/1 "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", sans-serif;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#sound.on { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a2c1d' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M3 9v6h4l6 5V4L7 9z' fill='%234a2c1d' stroke-linejoin='round'/%3E%3Cpath d='M16.5 9q2.5 3 0 6m3-9q5 6 0 12'/%3E%3C/svg%3E"); }
+#sound:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* 夕暮れの暗い空でも読めるように、文字のまわりを明るくする */
+h1, #time, #best { text-shadow: 0 0 3px #fff6df, 0 0 8px #fff6dfcc; }
+/* 日が暮れたら、文字のほうを明るくする */
+.night h1, .night #time, .night #best { color: #fff0cf; text-shadow: 0 1px 4px #1a1030; }
+.night #score.hurry #time { color: #ffb199; }
+
+/* 札（難易度選び・結果）。昔話の立て札ふう */
+.board {
+  position: fixed;
+  left: 50%;
+  width: min(300px, 84vw);
+  padding: 20px 18px 22px;
+  border: 7px solid #a5713f;
+  border-radius: 14px;
+  background: #fff6df;
+  box-shadow: 0 5px 0 #6f4726, 0 16px 34px #0006;
+  color: #4a2c1d;
+  text-align: center;
+  font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", sans-serif;
+  transform: translateX(-50%);
+  animation: pop .45s cubic-bezier(.3, 1.6, .5, 1);
+}
+.board[hidden] { display: none; }
+.board h2 { margin: 0; font-size: 20px; line-height: 1.4; }
+.board button, #share {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 13px;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 25px;
+  background: var(--c, #3470a6);
+  box-shadow: inset 0 2px 0 #ffffff4d, 0 5px 0 var(--d, #1b4166);
+  color: #fff;
+  font-family: inherit;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.board button[hidden] { display: none; }
+.board button:active, #share:active { transform: translateY(4px); box-shadow: inset 0 2px 0 #ffffff33, 0 1px 0 var(--d, #1b4166); }
+.board button:focus-visible, #share:focus-visible { outline: 3px solid #f0b93a; outline-offset: 3px; }
+.board small { display: block; font-size: 12px; font-weight: 600; white-space: pre-line; }
+
+#levels { top: max(12px, 50% - 240px); }
+#levels p { margin: 8px 0 0; font-size: 13px; line-height: 1.6; }
+/* 難しくなるほど、鬼の色に近づく */
+#levels .easy   { --c: #3c8558; --d: #1f5135; }
+#levels .normal { --c: #3470a6; --d: #1b4166; }
+#levels .hard   { --c: #b9621d; --d: #713809; }
+#levels .oni    { --c: #b8302a; --d: #6b1512; }
+
+/* 音を出す前の確認。ブラウザごとの dialog の既定の位置や余白を消して、自分でまんなかに置く */
+#sound-ask {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: #2a1a1080;
+}
+#sound-ask[open] { display: grid; place-items: center; }
+#sound-ask::backdrop { background: none; }
+#sound-ask .board { position: static; transform: none; animation: none; }
+#sound-ask p { margin: 10px 0 4px; font-size: 13px; line-height: 1.6; }
+#sound-ask .row { grid-template-columns: 2fr 3fr; }
+#sound-ask button { font-size: 15px; white-space: nowrap; }
+#sound-no { --c: #8a7a66; --d: #5a4d3d; }
+
+/* 進捗ゲージを隠さない高さに出す */
+#result { top: 12px; }
+#result-lead { margin: 0 0 2px; font-size: 13px; font-weight: 600; }
+#result-lead:empty { display: none; }
+/* クリアしたときの称号 */
+#result.win h2 { font-size: 27px; line-height: 1.25; }
+.board .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#share { --c: #1c1c1e; --d: #000; display: grid; place-items: center; text-decoration: none; }
+#result-time { margin: 8px 0 6px; font-size: 46px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: #cf4d3f; }
+#result-note { margin: 0; font-size: 13px; line-height: 1.6; white-space: pre-line; }
+#result #change { min-height: 40px; background: none; box-shadow: none; color: #4a2c1d; font-size: 15px; text-decoration: underline; margin: 6px 0 -12px; }
+
+@keyframes pop { from { transform: translateX(-50%) scale(.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .board { animation: none; } }
+
+/* 選んでいるボタンの目印の枠は、キーボードで操作しているときだけ出す（main.js が keys をつける） */
+body:not(.keys) :focus { outline: none !important; }

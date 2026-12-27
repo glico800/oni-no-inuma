@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>鬼の居ぬ間に洗濯</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6dcae">
+  <meta name="description" content="鬼のいない間に、洗濯を終わらせよう。">
+
+  <!-- OGP。X などでリンクを貼ったときに出るカード。
+       画像は絶対URLでないと表示されないので、公開URLを直書きしている -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="鬼の居ぬ間に洗濯">
+  <meta property="og:title" content="鬼の居ぬ間に洗濯">
+  <meta property="og:description" content="鬼のいない間に、洗濯を終わらせよう。">
+  <meta property="og:url" content="https://glico800.github.io/oni-no-inuma/">
+  <meta property="og:image" content="https://glico800.github.io/oni-no-inuma/ogp.png">
+  <meta property="og:locale" content="ja_JP">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 景色・鬼・洗濯機は、ぜんぶこの1枚の canvas に描く -->
+  <canvas id="stage" aria-hidden="true"></canvas>
+
+  <h1>鬼の居ぬ間に洗濯</h1>
+
+  <!-- 洗濯機の上に重ねる透明なボタン。押している間だけ洗濯する -->
+  <button id="wash" type="button" aria-pressed="false" aria-label="洗濯機を回す"></button>
+
+  <!-- 右上のタイム。難易度の名前を押すと、難易度を選びなおせる -->
+  <div id="score">
+    <span id="time">0.0秒</span>
+    <span id="best"></span>
+    <button id="level-name" type="button" title="難易度を選びなおす"></button>
+  </div>
+
+  <!-- 難易度を選ぶ札（ボタンは main.js が levels.js の表から作る） -->
+  <section id="levels" class="board">
+    <h2>鬼のいない間に<br>洗濯を終わらせよう</h2>
+    <p>鬼は洗濯機を知りません。<br>動くところを見せないように。</p>
+  </section>
+
+  <!-- 結果の札（クリア・日没・液晶割れで使う） -->
+  <section id="result" class="board" hidden aria-live="polite">
+    <p id="result-lead"></p>
+    <h2 id="result-title"></h2>
+    <p id="result-time"></p>
+    <p id="result-note"></p>
+    <div class="row">
+      <button id="again" type="button">もう一回</button>
+      <!-- Xの投稿画面を開くだけのリンク。文章は main.js が結果に合わせて入れる -->
+      <a id="share" target="_blank" rel="noopener">Xに投稿</a>
+    </div>
+    <button id="change" type="button">難易度を選ぶ</button>
+  </section>
+
+  <!-- 音のオンオフ。はじめて開いたときは必ず音なし。選んだほうを次も引き継ぐ -->
+  <button id="sound" type="button">音ありにする</button>
+  <!-- dialog は画面いっぱいの下敷きで、そのまんなかに札を置く -->
+  <dialog id="sound-ask" aria-labelledby="sound-title" autofocus>
+    <div class="board">
+      <h2 id="sound-title">音ありにしますか？</h2>
+      <p>洗濯機などの音が鳴ります。<br>音量に気をつけてください。</p>
+      <div class="row">
+        <button id="sound-no" type="button">やめる</button>
+        <button id="sound-yes" type="button">音ありにする</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 読み込む順番：難易度の表 → 空 → 背景 → 川 → 絵の鬼 → リアルな鬼 → リアルな衝撃波 → 鬼の描き分け → 犬猿雉 → 洗濯機 → 進捗ゲージ → 紙吹雪 → 音 → 本体 -->
+  <script src="levels.js"></script>
+  <script src="sky.js"></script>
+  <script src="scene.js"></script>
+  <script src="river.js"></script>
+  <script src="oni-painted.js"></script>
+  <script src="oni-real.js"></script>
+  <script src="blast.js"></script>
+  <script src="oni.js"></script>
+  <script src="animals.js"></script>
+  <script src="washer.js"></script>
+  <script src="gauge.js"></script>
+  <script src="confetti.js"></script>
+  <script src="sound.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
