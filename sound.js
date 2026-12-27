@@ -148,6 +148,9 @@ function motorSound(spin, boost) {
   volume.gain.setTargetAtTime(spin * (0.8 + 0.1 * boost), now, 0.05);
 }
 
+// 音が本当に鳴っているか（音ありでも、開き直した直後などは鳴らせないことがある）
+const soundPlaying = () => Sound.on && !!Sound.ac && Sound.ac.state === 'running';
+
 // ---- 鬼の叫び ----
 // 太くてざらついた「わー！」。short: 犬猿雉に追われたときは、少し高く短く。
 // roar: 難易度おにのリアルな鬼は、ライオンのような「がおー」
@@ -163,9 +166,10 @@ function screamSound(short, roar) {
 
 // ---- 鬼が走る足音 ----
 // 地面をける「ダッ」を1回。小さめの音。strong: 強い足と弱い足を交互にすると「ダダッ、ダダッ」と聞こえる
-function stepSound(strong) {
+// notice: 画面の外からの予告は、洗濯機の音に埋もれないよう大きめに
+function stepSound(strong, notice) {
   if (!Sound.on) return;
-  const t = Sound.ac.currentTime, volume = strong ? 0.5 : 0.32;
+  const t = Sound.ac.currentTime, volume = (strong ? 0.5 : 0.32) * (notice ? 2.2 : 1);
   const body = gain(0), o = tone('triangle', 230, body); // 低い「ド」。スマホの小さなスピーカーでも聞こえる高さから落とす
   o.frequency.exponentialRampToValueAtTime(90, t + 0.07);
   swell(body, t, volume, 0.003, 0.1);

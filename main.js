@@ -83,6 +83,7 @@ const oni = {
   tempo: 0,        // 緩急の最中の速さの倍率（0 なら緩急なし）
   nextFeint: 1.2,  // 次のフェイントまでの秒数
   feintAt: 0,      // フェイントを始める場所が決まっているときの、横の位置（0 なら時間で決める）
+  noticed: false,  // 画面に入る前から足音で予告しているダッシュか
   returned: false, // 出ていったあと戻ってくるのは1回だけ
 };
 const look = () => ONI_LOOKS[level.look];
@@ -93,9 +94,21 @@ const oniMargin = () => look().margin * CONFIG.oniSize * u; // 画面の外に�
 function oniVisible() {
   if (oni.mode === 'away') return false;
   const half = look().half * CONFIG.oniSize * u, edge = 18 * u;
-  if (oni.v > 0 && oni.x > W - edge) return false;
-  if (oni.v < 0 && oni.x < edge) return false;
+  if (oni.v > 0 && oni.x > W - edge) return eyesInside();
+  if (oni.v < 0 && oni.x < edge) return eyesInside();
   return oni.x > -half && oni.x < W + half;
+}
+
+// 出ていく途中の鬼の目が、まだ画面の中にあるか（levels.js の eyesOut が true の難易度だけ）。
+// 顔が見えているのに洗ってもセーフだと「今のは絶対見られた」とモヤモヤするので、目が消えるまで待たせる。
+// 目の位置は、体の中心から顔の向きへ [奥の目, 手前の目]。前のめりになるほど前へ出る
+function eyesInside() {
+  if (!level.eyesOut) return false;
+  const k = CONFIG.oniSize * u, size = 12 * k;
+  return [2, 32].some((eye) => {
+    const x = oni.x + oni.face * (eye + Math.min(1, oni.lean / CONFIG.peekLean * 1.4) * 54) * k;
+    return x > -size && x < W + size;
+  });
 }
 
 function setMode(mode, seconds = 0) {
@@ -148,7 +161,7 @@ function enter() {
   oni.passes++;
   if (treat.id === level.id && oni.passes >= treat.at) kind = level.newFeint;
   if (kind && kind === level.newFeint) treat.id = ''; // 出たので、約束は果たした
-  Object.assign(oni, { returned: false, flee: false, kind, feints: 0, tempo: 0, changes: 0, slow: 0, slowAt: 0, face: 1, x: -oniMargin() });
+  Object.assign(oni, { returned: false, flee: false, kind, feints: 0, tempo: 0, changes: 0, slow: 0, slowAt: 0, noticed: false, face: 1, x: -oniMargin() });
   if (kind === 'reverse') { // 右の外から、左へ走り抜ける
     Object.assign(oni, { x: W + oniMargin(), face: -1, returned: true });
     setMode('reverse');
@@ -165,8 +178,16 @@ function enter() {
     // 立ち止まる・後ずさりは、消える直前の右端でやることが多い。体が半分見えているあたりで止まる
     oni.feintAt = ['stop', 'back'].includes(kind) && Math.random() < CONFIG.edgeFeintRate ? W - between(34, 60) * u : 0;
     setMode(Math.random() < level.dashChance ? 'dash' : 'walk');
+    if (oni.mode === 'dash' && level.dashNotice && soundPlaying()) noticeDash();
   }
   if ((oni.mode === 'dash' || oni.mode === 'reverse') && Math.random() < (level.dashSlowChance || 0)) oni.slowAt = between(0.25, 0.75);
+}
+
+// ダッシュの予告。ちょうど dashNotice 秒後に画面へ入る遠さから走り出し、すぐに最初の足音を鳴らす
+function noticeDash() {
+  const v = dashPace(0);
+  Object.assign(oni, { noticed: true, v, x: -look().half * CONFIG.oniSize * u - v * level.dashNotice, phase: 0 });
+  stepSound(true, true);
 }
 
 // ---- 犬・猿・雉（桃太郎のおとも） ----
@@ -214,7 +235,7 @@ function updateOni(dt) {
         oni.returned = true;
         oni.feints = 0;
         // 画面の途中まで入ってきたら、また右へ帰っていく
-        if (level.feints.includes('chased') && Math.random() < CONFIG.chaseRate) {
+        if (level.feints.includes('chased') && Math.random() < (level.chaseRate ?? CONFIG.chaseRate)) {
           oni.face = -1;
           startChase();
         } else {
@@ -327,13 +348,14 @@ function updateOni(dt) {
   const beat = Math.floor(oni.phase / Math.PI * beats);
   oni.phase += (moonwalk ? Math.abs(oni.v) : oni.v * Math.sign(oni.face)) * dt / (look().stride * (oni.fear ? 1.15 : 1 + Math.min(1, oni.lean) * 0.7) * u) * Math.PI;
   // 走っている間は足音。足の動きに合わせて鳴る（途中でゆっくりになると、音もゆっくりになる）。
-  // 画面の外では鳴らさない（音ありの人だけ、先に気づけてしまうから）
+  // 画面の外では鳴らさない（音ありの人だけ、先に気づけてしまうから）。予告のあるダッシュだけは、入ってくる前から鳴らす
+  const coming = oni.noticed && oni.mode === 'dash' && oni.x < 0 && !oniVisible();
   const running = oni.mode === 'dash' || oni.mode === 'reverse' || oni.mode === 'chased';
   const nextBeat = Math.floor(oni.phase / Math.PI * beats);
   oni.jolt += dt;
-  if (running && nextBeat !== beat && oniVisible()) {
+  if (running && nextBeat !== beat && (oniVisible() || coming)) {
     if (heavy) { heavyStepSound(nextBeat % 2 === 0); oni.jolt = 0; } // 重い鬼は、地面も揺らす
-    else stepSound(nextBeat % 2 === 0);
+    else stepSound(nextBeat % 2 === 0, coming);
   }
 }
 
@@ -434,10 +456,11 @@ function washerJump() {
 function updateWash(dt) {
   // 鬼が見えている時間を計り、猶予を過ぎても回っていたらミス
   oni.seen = oniVisible() ? oni.seen + dt : 0;
-  if (on && oni.seen > level.grace) miss();
+  const grace = { dash: oni.noticed ? level.graceNoticed : level.graceDash, peek: level.gracePeek, hide: level.gracePeek }[oni.mode] || level.grace;
+  if (on && oni.seen > grace) miss();
   updateFreeze(dt);
 
-  spin += ((on ? 1 : 0) - spin) * (1 - Math.exp(-dt * (on ? 5 : 4)));
+  spin += ((on ? 1 : 0) - spin) * (1 - Math.exp(-dt * (on ? 5 : 10))); // 離したらすぐ止まる。回って見えるのにセーフ、とならないように
   if (spin < 0.002) spin = 0;
   if (on) boost = Math.min(CONFIG.boostMax, boost + CONFIG.boostPerSec * dt);
   turn += spin * dt * 0.95 * (0.6 + boost * 0.4); // 見た目の回転も速くなる
@@ -915,8 +938,8 @@ addEventListener('pointerdown', () => document.body.classList.remove('keys'), tr
 const soundButton = $('sound'), soundAsk = $('sound-ask');
 function showSound() {
   const on = Sound.on || Sound.waiting;
-  soundButton.textContent = on ? '音なしにする' : '音ありにする';
-  soundButton.classList.toggle('on', !on); // 絵も、押すとどうなるかに合わせる
+  soundButton.textContent = on ? '音あり' : '音なし'; // 今の状態を表す
+  soundButton.classList.toggle('on', on);
 }
 soundButton.addEventListener('click', () => {
   if (Sound.on) turnSound(false);
