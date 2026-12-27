@@ -711,7 +711,13 @@ function shareLink(post) {
 // 結果の札を出す。100%になったところ（または夜になるところ）を少し見せてから
 // lead は題の上の小さな字、post はXに投稿する文章
 function showResult({ lead = '', title, big, note, post, delay }) {
-  $('result').classList.toggle('win', game.state === 'clear');
+  const win = game.state === 'clear';
+  $('result').classList.toggle('win', win);
+  // いちばん押しやすいボタン。失敗したらすぐ再挑戦、クリアしたら次の難易度へ
+  const main = $(win ? 'change' : 'again');
+  $(win ? 'again' : 'change').classList.remove('main');
+  main.classList.add('main');
+  main.parentElement.prepend(main); // Tabキーで移る順番も、見た目とそろえる
   $('result-lead').textContent = lead;
   $('result-title').textContent = title;
   $('share').href = shareLink(post);
@@ -721,7 +727,7 @@ function showResult({ lead = '', title, big, note, post, delay }) {
   setTimeout(() => {
     if (game.state !== state) return; // 待っている間に、難易度選択へ移っていたら出さない
     $('result').hidden = false;
-    $('again').focus({ preventScroll: true });
+    main.focus({ preventScroll: true });
   }, delay);
 }
 

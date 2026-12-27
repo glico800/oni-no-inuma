@@ -178,16 +178,21 @@ h1, #time, #best { text-shadow: 0 0 3px #fff6df, 0 0 8px #fff6dfcc; }
 #sound-no { --c: #8a7a66; --d: #5a4d3d; }
 
 /* 進捗ゲージを隠さない高さに出す */
-#result { top: 12px; }
+#result { top: 8px; padding: 12px 18px 17px; }
 #result-lead { margin: 0 0 2px; font-size: 13px; font-weight: 600; }
 #result-lead:empty { display: none; }
 /* クリアしたときの称号 */
 #result.win h2 { font-size: 27px; line-height: 1.25; }
 .board .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-#share { --c: #1c1c1e; --d: #000; display: grid; place-items: center; text-decoration: none; }
+#share { display: grid; place-items: center; text-decoration: none; }
 #result-time { margin: 8px 0 6px; font-size: 46px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: #cf4d3f; }
 #result-note { margin: 0; font-size: 13px; line-height: 1.6; white-space: pre-line; }
-#result #change { min-height: 40px; background: none; box-shadow: none; color: #4a2c1d; font-size: 15px; text-decoration: underline; margin: 6px 0 -12px; }
+/* 主役のボタンは横いっぱいに大きく、ほかの2つはその下に小さく淡い色で並べる */
+#result .row { row-gap: 0; margin-top: -3px; }
+#result .row > * { --c: #ead8b4; --d: #c3a878; min-height: 40px; color: #4a2c1d; font-size: 15px; }
+#result .row > .main { --c: #3470a6; --d: #1b4166; grid-column: 1 / -1; min-height: 54px; border-radius: 27px; color: #fff; font-size: 22px; }
+/* クリアの記録は自慢したいものなので、投稿も少し目立たせる */
+#result.win #share { --c: #1c1c1e; --d: #000; color: #fff; }
 
 @keyframes pop { from { transform: translateX(-50%) scale(.5); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .board { animation: none; } }
